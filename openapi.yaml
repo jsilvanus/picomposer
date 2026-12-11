@@ -1,0 +1,792 @@
+openapi: 3.1.0
+info:
+  title: PiComposer API
+  description: Generative UI & Workspace Composer for broadcast control, context-reactive UI generation, and standing UI rules
+  version: 0.1.0
+  contact:
+    name: Pi Ecosystem Team
+
+servers:
+  - url: http://localhost:3402
+    description: Local development server
+  - url: http://{host}:{port}
+    description: Configurable host and port
+    variables:
+      host:
+        default: localhost
+        description: Server hostname or IP
+      port:
+        default: "3402"
+        description: Server port
+
+tags:
+  - name: Health & Status
+    description: Service health and information endpoints
+  - name: GUI Views
+    description: Generative UI view rendering and navigation
+  - name: Agents
+    description: Agent information and coordination
+  - name: Status & Context
+    description: Broadcast context, mouse context, and state queries
+  - name: Screens & Pages
+    description: Screen and page management
+  - name: Components
+    description: Saved UI component management
+  - name: Standing Rules
+    description: Standing UI rules for autonomous composition
+  - name: Prompts & AI
+    description: Prompted UI generation and AI agent endpoints
+  - name: Time-Series
+    description: Time-series telemetry metrics
+  - name: Actions & Events
+    description: Action dispatch, event streaming, and transcript ingestion
+
+paths:
+  /health:
+    get:
+      tags: [Health & Status]
+      summary: Service health check
+      description: Returns service health and composition state
+      responses:
+        "200":
+          description: Service is operational
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  service:
+                    type: string
+                    example: picomposer
+                  phase:
+                    type: string
+                  screensCount:
+                    type: integer
+                  pagesCount:
+                    type: integer
+                  standingRulesCount:
+                    type: integer
+                  savedComponentsCount:
+                    type: integer
+                  time:
+                    type: string
+                    format: date-time
+
+  /gui:
+    get:
+      tags: [GUI Views]
+      summary: Render default GUI view
+      description: Renders the default GUI page (page 1, view 1) with generated UI
+      responses:
+        "200":
+          description: GUI HTML page
+          content:
+            text/html: {}
+
+  /gui/{name}:
+    get:
+      tags: [GUI Views]
+      summary: Render named GUI page
+      description: Renders a named GUI page with generated UI
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: GUI HTML page
+          content:
+            text/html: {}
+
+  /gui/{name}/{number}:
+    get:
+      tags: [GUI Views]
+      summary: Render named GUI page with view number
+      description: Renders a specific view of a named page with generated UI
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: GUI HTML page
+          content:
+            text/html: {}
+
+  /api/v1/agents:
+    get:
+      tags: [Agents]
+      summary: List active agents
+      description: Returns information about active UI composition agents
+      responses:
+        "200":
+          description: Agent list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  agents:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        piagentId:
+                          type: string
+                        name:
+                          type: string
+                        role:
+                          type: string
+                        isBroadcastDirector:
+                          type: boolean
+                        managedScreens:
+                          type: array
+                          items:
+                            type: string
+
+  /api/v1/status:
+    get:
+      tags: [Status & Context]
+      summary: Get full service status
+      description: Returns complete service state including context, rules, components, and screens
+      responses:
+        "200":
+          description: Full status
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/v1/pages:
+    get:
+      tags: [Screens & Pages]
+      summary: List all pages
+      description: Returns list of all configured pages
+      responses:
+        "200":
+          description: Pages list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pages:
+                    type: array
+
+  /api/v1/pages/{name}/{number}:
+    get:
+      tags: [Screens & Pages]
+      summary: Get page view details
+      description: Returns the UI specification for a specific page view
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: number
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Page view details
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/v1/screens:
+    get:
+      tags: [Screens & Pages]
+      summary: List all screens
+      description: Returns list of all UI screens and their composition state
+      responses:
+        "200":
+          description: Screens list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  screens:
+                    type: array
+
+  /api/v1/screens/{screenId}:
+    get:
+      tags: [Screens & Pages]
+      summary: Get screen UI specification
+      description: Returns the UI specification (spec) for a specific screen
+      parameters:
+        - name: screenId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Screen specification
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  screen:
+                    type: object
+
+  /api/v1/screens/{screenId}/compose:
+    post:
+      tags: [Screens & Pages]
+      summary: Trigger screen composition
+      description: Triggers the context-reactive agent to recompose a screen
+      parameters:
+        - name: screenId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        "200":
+          description: Screen recomposed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  screen:
+                    type: object
+
+  /api/v1/context/mouse:
+    get:
+      tags: [Status & Context]
+      summary: Get mouse selection context
+      description: Returns the current mouse context (selected component, rectangle, etc.)
+      responses:
+        "200":
+          description: Mouse context
+          content:
+            application/json:
+              schema:
+                type: object
+    post:
+      tags: [Status & Context]
+      summary: Set mouse selection context
+      description: Updates the mouse context for operator selection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  type: string
+                  enum: [none, component, rectangle]
+                pageName:
+                  type: string
+                viewNumber:
+                  type: integer
+                  minimum: 1
+                componentId:
+                  type: string
+                componentType:
+                  type: string
+                panelId:
+                  type: string
+                label:
+                  type: string
+                rect:
+                  type: object
+                overlappingComponentIds:
+                  type: array
+                  items:
+                    type: string
+                overlappingPanelIds:
+                  type: array
+                  items:
+                    type: string
+              required: [mode]
+      responses:
+        "200":
+          description: Context updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  mouseContext:
+                    type: object
+        "400":
+          description: Invalid mouse context payload
+    delete:
+      tags: [Status & Context]
+      summary: Clear mouse selection context
+      description: Clears the mouse context
+      responses:
+        "200":
+          description: Context cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  mouseContext:
+                    type: object
+
+  /api/v1/context/last-message:
+    get:
+      tags: [Status & Context]
+      summary: Get last message context
+      description: Returns the last message context used by agents
+      responses:
+        "200":
+          description: Last message context
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/v1/context/broadcast:
+    get:
+      tags: [Status & Context]
+      summary: Get broadcast context
+      description: Returns the broadcast state context (phase, speaker, etc.)
+      responses:
+        "200":
+          description: Broadcast context
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/v1/components/saved:
+    get:
+      tags: [Components]
+      summary: List saved UI components
+      description: Returns all saved/named UI components
+      responses:
+        "200":
+          description: Saved components list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  components:
+                    type: array
+
+  /api/v1/components/saved/{slug}:
+    delete:
+      tags: [Components]
+      summary: Delete saved UI component
+      description: Removes a saved component by slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Component deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+        "404":
+          description: Saved component not found
+
+  /api/v1/catalog/components:
+    get:
+      tags: [Components]
+      summary: Get component catalog
+      description: Returns the complete piui component catalog
+      responses:
+        "200":
+          description: Component catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  catalog:
+                    type: object
+
+  /api/v1/timeseries:
+    get:
+      tags: [Time-Series]
+      summary: List all time-series metrics
+      description: Returns all recorded time-series metrics
+      responses:
+        "200":
+          description: Time-series list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  series:
+                    type: array
+
+  /api/v1/timeseries/{metric}:
+    get:
+      tags: [Time-Series]
+      summary: Get time-series metric data
+      description: Retrieves time-series data for a specific metric
+      parameters:
+        - name: metric
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: windowSec
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Time-series data
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Unknown metric
+    post:
+      tags: [Time-Series]
+      summary: Record time-series metric point
+      description: Records a new data point for a time-series metric
+      parameters:
+        - name: metric
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value:
+                  type: number
+                ts:
+                  type: string
+              required: [value]
+      responses:
+        "200":
+          description: Point recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  point:
+                    type: object
+        "400":
+          description: Invalid metric or missing value
+
+  /api/v1/rules:
+    get:
+      tags: [Standing Rules]
+      summary: List standing UI rules
+      description: Returns all configured standing UI rules
+      responses:
+        "200":
+          description: Standing rules list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules:
+                    type: array
+    post:
+      tags: [Standing Rules]
+      summary: Create standing UI rule
+      description: Creates a new standing UI rule for autonomous screen composition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  rule:
+                    type: object
+        "400":
+          description: Invalid standing UI rule payload
+
+  /api/v1/rules/{id}/toggle:
+    post:
+      tags: [Standing Rules]
+      summary: Toggle standing UI rule
+      description: Enables or disables a standing UI rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        "200":
+          description: Rule toggled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  rule:
+                    type: object
+        "404":
+          description: Standing UI rule not found
+
+  /api/v1/rules/{id}:
+    delete:
+      tags: [Standing Rules]
+      summary: Delete standing UI rule
+      description: Removes a standing UI rule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rule deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+        "404":
+          description: Standing UI rule not found
+
+  /api/v1/prompt:
+    post:
+      tags: [Prompts & AI]
+      summary: Prompt UI creation
+      description: Sends a natural language prompt to the AI agent for UI generation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt:
+                  type: string
+                  minLength: 1
+                targetScreenId:
+                  type: string
+                pageName:
+                  type: string
+                viewNumber:
+                  type: integer
+                  minimum: 1
+                durability:
+                  type: string
+                  enum: [persistent, broadcast]
+                useBroadcastContext:
+                  type: boolean
+                useMouseContext:
+                  type: boolean
+                useLastMessageContext:
+                  type: boolean
+              required: [prompt]
+      responses:
+        "200":
+          description: Prompt processed and UI generated
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          description: Invalid prompt payload
+
+  /api/v1/actions/dispatch:
+    post:
+      tags: [Actions & Events]
+      summary: Dispatch rundown actions
+      description: Dispatches UI actions to rundown items or external systems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                targets:
+                  type: array
+                  items:
+                    type: object
+                actionId:
+                  type: string
+                source:
+                  type: string
+              required: [targets]
+      responses:
+        "200":
+          description: Actions dispatched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  executedCount:
+                    type: integer
+                  targets:
+                    type: array
+        "400":
+          description: Invalid dispatch payload
+
+  /api/v1/transcript:
+    post:
+      tags: [Actions & Events]
+      summary: Ingest transcript
+      description: Ingests transcript text to trigger standing rules and context updates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                timestamp:
+                  type: string
+              required: [text]
+      responses:
+        "200":
+          description: Transcript ingested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  text:
+                    type: string
+                  matchingRulesCount:
+                    type: integer
+        "400":
+          description: Invalid transcript payload
+
+  /api/v1/ingest/event:
+    post:
+      tags: [Actions & Events]
+      summary: Ingest generic event
+      description: Ingests a generic event for processing by ingestor
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                data:
+                  type: object
+              required: [type]
+      responses:
+        "200":
+          description: Event ingested
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  type:
+                    type: string
+        "400":
+          description: Event type is required
+
+  /api/v1/events:
+    get:
+      tags: [Actions & Events]
+      summary: Real-time event stream
+      description: Server-sent event stream for real-time screen composition and status updates
+      responses:
+        "200":
+          description: Event stream opened
+          content:
+            text/event-stream: {}
+
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        details:
+          type: object
+        ok:
+          type: boolean

@@ -28,6 +28,10 @@
     "tsx": "^4.19.3",
     "typescript": "^5.9.0"
   },
+  "files": [
+    "dist",
+    "openapi.yaml"
+  ],
   "pi": {
     "service": "picomposer",
     "displayName": "PiComposer",
